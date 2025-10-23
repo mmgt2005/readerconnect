@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Card Reader Setup</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #4f46e5;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .setup-step {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+
+        .setup-step.active {
+            border-color: #4f46e5;
+            background: #f8faff;
+        }
+
+        .setup-step.completed {
+            border-color: #10b981;
+            background: #f0fdf4;
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #e5e7eb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+
+        .step-number.active {
+            background: #4f46e5;
+            color: white;
+        }
+
+        .step-number.completed {
+            background: #10b981;
+            color: white;
+        }
+
+        .step-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .reader-option {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .reader-option:hover {
+            border-color: #4f46e5;
+        }
+
+        .reader-option.selected {
+            border-color: #4f46e5;
+            background: #f8faff;
+        }
+
+        .reader-option h3 {
+            color: #4f46e5;
+            margin-bottom: 8px;
+        }
+
+        .reader-option p {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        .btn:hover {
+            background: #4338ca;
+        }
+
+        .btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+
+        .status.warning {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+        }
+
+        .status.info {
+            background: #dbeafe;
+            color: #1e40af;
+            border: 1px solid #3b82f6;
+        }
+
+        .permission-request {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f9fafb;
+            border-radius: 6px;
+            margin: 10px 0;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.connected {
+            background: #10b981;
+        }
+
+        .status-indicator.disconnected {
+            background: #ef4444;
+        }
+
+        .status-indicator.connecting {
+            background: #f59e0b;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .code-explanation {
+            background: #f8f9fa;
+            border-left: 4px solid #4f46e5;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .code-explanation h4 {
+            color: #4f46e5;
+            margin-bottom: 8px;
+        }
+
+        .implementation-details {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        .implementation-details pre {
+            margin: 0;
+            white-space: pre-wrap;
+        }
+
+        .log-output {
+            background: #000;
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            height: 200px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>Card Reader Setup</h1>
+                <p>Complete payment solution integrated with your business</p>
+            </div>
+
+            <!-- Step 1: Account Verification -->
+            <div class="setup-step" id="step1">
+                <div class="step-header">
+                    <div class="step-number" id="step1-number">1</div>
+                    <div class="step-title">Account Verification</div>
+                </div>
+                <div class="step-content">
+                    <p>First, we need to verify your business with Stripe for payment processing.</p>
+                    <div class="code-explanation">
+                        <h4>What's happening:</h4>
+                        <p>EasyRestaurant POS partners with Stripe for PCI-compliant payment processing. This step verifies your business identity and sets up your merchant account. Once verified, we'll detect your publishable key and location ID to enable reader setup.</p>
+                    </div>
+                    <button class="btn" onclick="startVerification()">Start Verification</button>
+                    <div id="verification-status" class="hidden"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: Order Reader -->
+            <div class="setup-step" id="step2">
+                <div class="step-header">
+                    <div class="step-number" id="step2-number">2</div>
+                    <div class="step-title">Order Your Card Reader</div>
+                </div>
+                <div class="step-content">
+                    <p>Get the Stripe Reader M2 for your business:</p>
+                    
+                    <div class="reader-option selected" id="reader-stripe-m2">
+                        <h3>Stripe Reader M2 - $59</h3>
+                        <p><strong>Mobile & Portable</strong> - Perfect for mobile businesses, home visits, or small spaces. Connects via Bluetooth to your phone/tablet.</p>
+                        <p>• Accepts chip, tap, and swipe payments<br>• Apple Pay & Google Pay support<br>• 8+ hour battery life<br>• Works with iOS and Android</p>
+                    </div>
+
+                    <div class="code-explanation">
+                        <h4>Why M2 Only:</h4>
+                        <p>By supporting only the M2, we ensure consistent Bluetooth connectivity, simplified troubleshooting, and unified user experience across all businesses.</p>
+                    </div>
+
+                    <button class="btn" onclick="orderReader()" id="order-btn">Checkout & Pay for Reader ($59)</button>
+                </div>
+            </div>
+
+            <!-- Step 3: Reader Connection -->
+            <div class="setup-step" id="step3">
+                <div class="step-header">
+                    <div class="step-number" id="step3-number">3</div>
+                    <div class="step-title">Connect Your Reader</div>
+                </div>
+                <div class="step-content">
+                    <div id="connection-content">
+                    <p>Follow these steps to connect your Stripe Reader M2:</p>
+                    
+                    <h3>Stripe Reader M2 Setup:</h3>
+                    <ol style="margin: 15px 0; padding-left: 20px;">
+                        <li>Charge your reader for 2-3 hours until all 4 LED lights are on</li>
+                        <li>Press the power button to turn on the reader</li>
+                        <li><strong>Important:</strong> DO NOT pair via device Bluetooth settings</li>
+                        <li>Click "Connect M2 Reader" below - permissions will be requested automatically</li>
+                    </ol>
+                    
+                    <div class="code-explanation">
+                        <h4>Technical Details:</h4>
+                        <p><strong>Automatic Permissions:</strong> When you click connect, the browser will automatically prompt for Bluetooth and Location permissions. Location permission is required for Bluetooth scanning on mobile devices for security reasons.</p>
+                        <p><strong>Data Retrieved:</strong> Once connected, we'll get the reader ID, serial number, battery level, and other device info to save to your account.</p>
+                    </div>
+
+                    <button class="btn" onclick="connectReader()" id="connect-btn">Connect M2 Reader</button>
+                </div>
+                </div>
+            </div>
+
+            <!-- Step 4: Test & Verify -->
+            <div class="setup-step" id="step4">
+                <div class="step-header">
+                    <div class="step-number" id="step4-number">4</div>
+                    <div class="step-title">Test Connection</div>
+                </div>
+                <div class="step-content">
+                    <p>Verify your reader is working correctly:</p>
+                    
+                    <div class="connection-status">
+                        <div style="display: flex; align-items: center;">
+                            <div class="status-indicator disconnected" id="connection-indicator"></div>
+                            <span id="connection-text">Reader Disconnected</span>
+                        </div>
+                        <button class="btn btn-secondary" onclick="checkConnection()">Check Status</button>
+                    </div>
+
+                    <button class="btn" onclick="runTestTransaction()" id="test-btn" disabled>Run Test Transaction</button>
+                    <div id="test-results" class="hidden"></div>
+                </div>
+            </div>
+
+            <!-- Log Output -->
+            <div class="log-output" id="log-output">
+                <div>Card Reader Setup - Ready to start</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demo JavaScript for M2-Only Card Reader Setup
+        let currentStep = 1;
+        let isVerified = false;
+        let hasPermissions = false;
+        let isConnected = false;
+        let readerData = null; // Store reader data for database
+        let urlParams = new URLSearchParams(window.location.search);
+        
+        // Check for URL parameters
+        let stripePublishableKey = urlParams.get('publishable_key');
+        let locationId = urlParams.get('location_id');
+        let requestReader = urlParams.get('request_reader');
+        let readerPaid = urlParams.get('reader_paid');
+
+        function log(message) {
+            const logOutput = document.getElementById('log-output');
+            const timestamp = new Date().toLocaleTimeString();
+            logOutput.innerHTML += `<div>[${timestamp}] ${message}</div>`;
+            logOutput.scrollTop = logOutput.scrollHeight;
+        }
+
+        function updateStepStatus(stepNumber, status) {
+            const step = document.getElementById(`step${stepNumber}`);
+            const number = document.getElementById(`step${stepNumber}-number`);
+            
+            step.classList.remove('active', 'completed');
+            number.classList.remove('active', 'completed');
+            
+            if (status === 'active') {
+                step.classList.add('active');
+                number.classList.add('active');
+            } else if (status === 'completed') {
+                step.classList.add('completed');
+                number.classList.add('completed');
+            }
+        }
+
+        function startVerification() {
+            log('Starting Stripe Connected Account setup...');
+            updateStepStatus(1, 'active');
+            
+            // Simulate Stripe Connected Account creation
+            const statusDiv = document.getElementById('verification-status');
+            statusDiv.innerHTML = '<div class="status info">Creating Stripe Connected Account for your business...</div>';
+            statusDiv.classList.remove('hidden');
+            
+            setTimeout(() => {
+                statusDiv.innerHTML = '<div class="status warning">Please complete business verification in the Stripe dashboard...</div>';
+                
+                setTimeout(() => {
+                    statusDiv.innerHTML = '<div class="status success">✓ Connected Account created! Publishable Key: pk_test_123..., Location ID: tml_abc123</div>';
+                    isVerified = true;
+                    updateStepStatus(1, 'completed');
+                    updateStepStatus(2, 'active');
+                    log('Stripe Connected Account setup completed');
+                    log('Business can now accept payments through your platform');
+                }, 3000);
+            }, 2000);
+        }
+
+        function orderReader() {
+            if (!isVerified) {
+                alert('Please complete verification first.');
+                return;
+            }
+            
+            log('Initiating M2 Reader checkout process...');
+            
+            const orderBtn = document.getElementById('order-btn');
+            orderBtn.disabled = true;
+            orderBtn.textContent = 'Redirecting to Checkout...';
+            
+            // Create checkout session for reader payment
+            const checkoutData = {
+                amount: 5900, // $59.00 for M2 reader
+                currency: 'usd',
+                product_name: 'Stripe Reader M2',
+                success_url: window.location.href.split('?')[0] + '?publishable_key=' + encodeURIComponent(stripePublishableKey || 'pk_test_example') + '&location_id=' + encodeURIComponent(locationId || 'tml_example') + '&request_reader=true&reader_paid=true',
+                cancel_url: window.location.href,
+                business_id: 'business_123',
+                stripe_account: 'acct_connected_account_id'
+            };
+            
+            // Simulate checkout redirect
+            log('Creating checkout session...');
+            log('Checkout data: ' + JSON.stringify(checkoutData, null, 2));
+            
+            setTimeout(() => {
+                log('Redirecting to Stripe Checkout...');
+                
+                // In real implementation, this would redirect to actual Stripe Checkout
+                // For demo, we'll simulate the redirect and return
+                setTimeout(() => {
+                    // Simulate successful payment and redirect back
+                    const newUrl = checkoutData.success_url;
+                    log('Payment successful - redirecting back with reader_paid parameter');
+                    log('Redirect URL: ' + newUrl);
+                    
+                    // For demo purposes, update the page state instead of actual redirect
+                    urlParams.set('reader_paid', 'true');
+                    readerPaid = 'true';
+                    
+                    orderBtn.textContent = '✓ Reader Paid - Shipped';
+                    orderBtn.classList.add('btn-secondary');
+                    updateStepStatus(2, 'completed');
+                    updateStepStatus(3, 'active');
+                    
+                    log('M2 Reader payment completed via webhook');
+                    log('Reader shipping initiated to business address');
+                    
+                }, 3000);
+            }, 1500);
+        }
+
+        async function requestPermissions() {
+            log('Requesting Bluetooth and Location permissions...');
+            const btn = document.getElementById('permissions-btn');
+            btn.disabled = true;
+            btn.textContent = 'Requesting Permissions...';
+            
+            try {
+                // Simulate permission requests (in real app, these would be actual browser dialogs)
+                log('Requesting Bluetooth permission...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                log('User granted Bluetooth permission in browser dialog');
+                
+                log('Requesting Location permission...');
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                log('User granted Location permission in browser dialog');
+                
+                // In real implementation:
+                // await navigator.bluetooth.requestDevice({acceptAllDevices: true});
+                // await navigator.geolocation.getCurrentPosition(() => {});
+                
+                hasPermissions = true;
+                btn.textContent = '✓ Permissions Granted';
+                document.getElementById('connect-btn').disabled = false;
+                log('All permissions granted - ready to scan for M2 readers');
+                
+            } catch (error) {
+                btn.textContent = 'Permission Denied - Retry';
+                btn.disabled = false;
+                log(`Permission request failed: ${error.message}`);
+            }
+        }
+
+        async function connectReader() {
+            // Enable permissions automatically when connecting
+            hasPermissions = true;
+            
+            const btn = document.getElementById('connect-btn');
+            btn.disabled = true;
+            btn.textContent = 'Scanning for M2...';
+            
+            const indicator = document.getElementById('connection-indicator');
+            const text = document.getElementById('connection-text');
+            
+            indicator.className = 'status-indicator connecting';
+            text.textContent = 'Scanning...';
+            
+            log('Scanning for Stripe Reader M2 devices...');
+            
+            try {
+                // Simulate M2 Bluetooth discovery and connection
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                log('Found Stripe Reader M2 - SN: M2123456789');
+                
+                btn.textContent = 'Connecting...';
+                text.textContent = 'Connecting...';
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                log('Establishing secure Bluetooth connection...');
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                // Simulate getting reader data (this is what you'd save to database)
+                readerData = {
+                    stripe_reader_id: 'tmr_FakeM2Reader123',
+                    serial_number: 'M2123456789',
+                    device_type: 'stripe_m2',
+                    label: 'M2-M2123456789',
+                    location_id: 'tml_FakeLocation456',
+                    battery_level: 85,
+                    device_sw_version: '1.2.3',
+                    ip_address: null, // M2 doesn't have IP
+                    status: 'connected',
+                    business_id: 'biz_123',
+                    connected_at: new Date().toISOString()
+                };
+                
+                log(`Saving reader data to database: ${JSON.stringify(readerData, null, 2)}`);
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Connection successful
+                isConnected = true;
+                indicator.className = 'status-indicator connected';
+                text.textContent = 'M2 Reader Connected';
+                btn.textContent = '✓ Connected Successfully';
+                
+                updateStepStatus(3, 'completed');
+                updateStepStatus(4, 'active');
+                document.getElementById('test-btn').disabled = false;
+                
+                log('M2 Reader connected and saved to database!');
+                log('Reader ID: ' + readerData.stripe_reader_id);
+                log('Location ID: ' + readerData.location_id);
+                log('Serial Number: ' + readerData.serial_number);
+                
+            } catch (error) {
+                indicator.className = 'status-indicator disconnected';
+                text.textContent = 'Connection Failed';
+                btn.textContent = 'Retry Connection';
+                btn.disabled = false;
+                
+                log(`M2 connection failed: ${error.message}`);
+            }
+        }
+
+        function checkConnection() {
+            log('Checking M2 reader connection status...');
+            
+            const indicator = document.getElementById('connection-indicator');
+            const text = document.getElementById('connection-text');
+            
+            if (isConnected && readerData) {
+                indicator.className = 'status-indicator connected';
+                text.textContent = `M2 Connected - ${readerData.battery_level}% battery`;
+                log(`Reader status: Connected (${readerData.stripe_reader_id})`);
+                log(`Battery level: ${readerData.battery_level}%`);
+                log('Ready to process payments via Terminal SDK');
+            } else {
+                indicator.className = 'status-indicator disconnected';
+                text.textContent = 'M2 Reader Disconnected';
+                log('Reader status: Not connected');
+            }
+        }
+
+        async function runTestTransaction() {
+            if (!isConnected) {
+                alert('Please connect an M2 reader first.');
+                return;
+            }
+            
+            log('Starting test transaction using Terminal SDK...');
+            log('Note: Test connection is ALWAYS available, not just during setup');
+            
+            const btn = document.getElementById('test-btn');
+            btn.disabled = true;
+            btn.textContent = 'Running Test...';
+            
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.classList.remove('hidden');
+            
+            try {
+                // Simulate test transaction using Terminal SDK
+                resultsDiv.innerHTML = '<div class="status info">Creating test Payment Intent for $1.00...</div>';
+                log('Created Payment Intent: pi_test123 for $1.00');
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                resultsDiv.innerHTML = '<div class="status warning">Please tap, insert, or swipe a test card on the M2 reader...</div>';
+                log('Waiting for card input on M2 reader...');
+                await new Promise(resolve => setTimeout(resolve, 3000));
+                
+                resultsDiv.innerHTML = '<div class="status info">Processing payment via Terminal SDK...</div>';
+                log('Terminal SDK collecting payment method from M2...');
+                await new Promise(resolve => setTimeout(resolve, 2000));
+                
+                log('Payment processed successfully via Terminal SDK');
+                log('Transaction saved to database');
+                
+                resultsDiv.innerHTML = `
+                    <div class="status success">
+                        ✓ Test transaction completed successfully!<br>
+                        Payment Intent: pi_test123<br>
+                        Reader: ${readerData.stripe_reader_id}<br>
+                        Your M2 reader is ready to accept payments.
+                    </div>
+                `;
+                
+                updateStepStatus(4, 'completed');
+                btn.textContent = '✓ Test Completed';
+                
+                log('Test transaction completed successfully');
+                log('M2 setup complete! Reader ready for production use.');
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="status error">Test failed: ${error.message}</div>`;
+                btn.textContent = 'Retry Test';
+                btn.disabled = false;
+                log(`Test transaction failed: ${error.message}`);
+            }
+        }
+
+        // Initialize the demo
+        document.addEventListener('DOMContentLoaded', function() {
+            log('M2-Only Card Reader Setup initialized');
+            
+            // Check if account verification parameters are present
+            if (stripePublishableKey && locationId) {
+                log('Account verification detected from parameters');
+                log(`Publishable Key: ${stripePublishableKey.substring(0, 12)}...`);
+                log(`Location ID: ${locationId}`);
+                
+                // Mark verification as complete
+                isVerified = true;
+                const statusDiv = document.getElementById('verification-status');
+                statusDiv.innerHTML = '<div class="status success">✓ Account verified with Stripe! Publishable key and location detected.</div>';
+                statusDiv.classList.remove('hidden');
+                
+                updateStepStatus(1, 'completed');
+                
+                // Check reader request and payment status
+                if (requestReader === 'true') {
+                    log('Reader request parameter detected');
+                    
+                    if (readerPaid === 'true') {
+                        log('Reader payment confirmed - skipping to connection');
+                        // Skip to step 3 (connection) - reader has been paid for
+                        updateStepStatus(2, 'completed');
+                        updateStepStatus(3, 'active');
+                        currentStep = 3;
+                        
+                        // Update order button to show paid status
+                        const orderBtn = document.getElementById('order-btn');
+                        orderBtn.textContent = '✓ Reader Paid - Shipped';
+                        orderBtn.disabled = true;
+                        orderBtn.classList.add('btn-secondary');
+                    } else {
+                        log('Reader requested but not yet paid - showing checkout');
+                        // Go to step 2 (checkout for reader)
+                        updateStepStatus(2, 'active');
+                        currentStep = 2;
+                    }
+                } else {
+                    // Go to step 2 (order reader)
+                    updateStepStatus(2, 'active');
+                    currentStep = 2;
+                }
+            } else if (requestReader === 'true') {
+                log('Reader request detected but account verification missing');
+                // Show message that verification is needed first
+                const statusDiv = document.getElementById('verification-status');
+                statusDiv.innerHTML = '<div class="status warning">Account verification required before requesting reader.</div>';
+                statusDiv.classList.remove('hidden');
+                updateStepStatus(1, 'active');
+            } else {
+                log('No parameters detected - starting fresh setup');
+                updateStepStatus(1, 'active');
+            }
+        });
+    </script>
+</body>
+</html>
